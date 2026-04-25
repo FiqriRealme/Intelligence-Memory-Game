@@ -1,0 +1,941 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Intelligence Memory Game</title>
+  <style>
+    :root {
+      --bg-0: #06080b;
+      --bg-1: #0b1016;
+      --panel: #0f151d;
+      --panel-soft: #121b26;
+      --text: #e9edf2;
+      --muted: #91a1b1;
+      --border: #253243;
+      --accent-cyan: #25d6ff;
+      --accent-green: #27f0b5;
+      --danger: #ff6481;
+      --ok: #69e98e;
+      --warn: #ffd36a;
+      --glow: 0 0 18px rgba(39, 240, 181, 0.18);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      font-family: "IBM Plex Mono", "JetBrains Mono", "Fira Code", monospace;
+      background:
+        radial-gradient(circle at 15% 15%, rgba(37, 214, 255, 0.12), transparent 32%),
+        radial-gradient(circle at 84% 75%, rgba(39, 240, 181, 0.1), transparent 30%),
+        linear-gradient(145deg, var(--bg-0), var(--bg-1) 55%, #0d141e);
+      padding: 18px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .app {
+      width: min(1360px, 100%);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      overflow: hidden;
+      background: linear-gradient(180deg, rgba(12, 17, 24, 0.96), rgba(8, 12, 17, 0.97));
+      box-shadow: 0 22px 55px rgba(0, 0, 0, 0.5), var(--glow);
+      animation: fadeIn 0.45s ease;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(8, 12, 18, 0.85);
+    }
+
+    .top-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    h1, h2, h3, p { margin: 0; }
+
+    h1 {
+      font-size: 18px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .badge {
+      border: 1px solid #33455b;
+      border-radius: 999px;
+      color: var(--muted);
+      font-size: 11px;
+      padding: 5px 11px;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+    }
+
+    .toggle-sound {
+      font-size: 12px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      background: linear-gradient(170deg, #132235, #101b29);
+      border: 1px solid #2a3f57;
+      color: var(--text);
+      cursor: pointer;
+      transition: 0.2s ease;
+    }
+
+    .toggle-sound:hover {
+      border-color: var(--accent-cyan);
+      box-shadow: 0 0 12px rgba(37, 214, 255, 0.3);
+    }
+
+    .dashboard {
+      display: grid;
+      grid-template-columns: 300px 1fr 330px;
+      min-height: 720px;
+    }
+
+    .column { padding: 16px; }
+    .column + .column { border-left: 1px solid var(--border); }
+
+    .panel {
+      border: 1px solid var(--border);
+      background: linear-gradient(180deg, var(--panel-soft), var(--panel));
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    .panel + .panel { margin-top: 12px; }
+
+    .panel h3 {
+      font-size: 14px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--accent-cyan);
+      margin-bottom: 8px;
+    }
+
+    .muted { color: var(--muted); font-size: 12px; line-height: 1.45; }
+    .hidden { display: none !important; }
+
+    input, button { font-family: inherit; font-size: 13px; }
+
+    input {
+      width: 100%;
+      margin-top: 10px;
+      background: #0d141d;
+      border: 1px solid #334558;
+      color: var(--text);
+      border-radius: 10px;
+      padding: 11px;
+      outline: none;
+      transition: 0.2s ease;
+    }
+
+    input:focus {
+      border-color: var(--accent-cyan);
+      box-shadow: 0 0 0 3px rgba(37, 214, 255, 0.2);
+    }
+
+    button {
+      border: 1px solid #2e445b;
+      color: var(--text);
+      background: linear-gradient(155deg, #162538, #111a26);
+      padding: 10px 13px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    button:hover:enabled {
+      border-color: var(--accent-green);
+      box-shadow: 0 0 13px rgba(39, 240, 181, 0.28);
+      transform: translateY(-1px);
+    }
+
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .primary { margin-top: 10px; width: 100%; font-weight: 700; }
+
+    .timer {
+      text-align: center;
+      font-size: 46px;
+      line-height: 1;
+      color: var(--accent-green);
+      font-weight: 700;
+      text-shadow: 0 0 14px rgba(39, 240, 181, 0.28);
+    }
+
+    .timer-label {
+      text-align: center;
+      color: var(--muted);
+      font-size: 11px;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      margin-top: 6px;
+    }
+
+    .status-line {
+      margin-top: 8px;
+      font-size: 12px;
+      color: var(--muted);
+      min-height: 34px;
+      line-height: 1.4;
+    }
+
+    .agent-list, .board-list, .log-list { display: grid; gap: 8px; margin-top: 8px; }
+
+    .agent-item, .board-item {
+      border: 1px solid #2b3a4b;
+      background: #111923;
+      border-radius: 10px;
+      padding: 8px 10px;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      align-items: center;
+      font-size: 12px;
+    }
+
+    .board-item .score { color: var(--accent-green); font-weight: 700; }
+
+    .log-list {
+      max-height: 280px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .log-item {
+      border: 1px solid #2a3747;
+      background: #0f171f;
+      border-radius: 10px;
+      padding: 7px 9px;
+      font-size: 11px;
+      color: #c8d1db;
+      line-height: 1.45;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .phase-card {
+      width: 100%;
+      border: 1px solid #2b3a4b;
+      background: linear-gradient(180deg, #141c26, #10161f);
+      border-radius: 12px;
+      padding: 16px;
+      min-height: 360px;
+      display: none;
+      opacity: 0;
+      transform: translateY(6px);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      text-align: left;
+    }
+
+    .phase-card.active { display: block; opacity: 1; transform: translateY(0); }
+
+    .briefing-text {
+      white-space: pre-wrap;
+      line-height: 1.55;
+      color: #e4ebf2;
+      min-height: 250px;
+    }
+
+    .briefing-text.burn { animation: burnOut 1.1s ease forwards; filter: blur(1.6px); }
+    .question-title { color: var(--accent-cyan); font-size: 15px; margin-bottom: 10px; letter-spacing: 0.04em; text-transform: uppercase; }
+    .choices { display: grid; gap: 10px; margin-top: 16px; }
+    .choice-btn { width: 100%; text-align: left; background: #101925; border-color: #32465c; line-height: 1.35; }
+    .choice-btn.selected { border-color: var(--accent-green); background: rgba(39, 240, 181, 0.12); }
+
+    .duel-box {
+      border: 1px solid #38506a;
+      background: #0f1923;
+      border-radius: 12px;
+      padding: 12px;
+      margin-top: 10px;
+    }
+
+    .duel-actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+    .duel-pill { color: var(--accent-cyan); font-size: 12px; }
+    .result-good { color: var(--ok); }
+    .result-bad { color: var(--danger); }
+    .result-note { color: var(--warn); }
+
+    .result-body {
+      line-height: 1.6;
+      font-size: 14px;
+      color: #d4dde6;
+      margin-top: 10px;
+    }
+
+    .final-standing { margin-top: 12px; display: grid; gap: 8px; }
+    .final-row {
+      border: 1px solid #324357;
+      background: #101a25;
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .center-intro {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-height: 360px;
+      gap: 8px;
+      color: var(--muted);
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes burnOut {
+      0% { opacity: 1; transform: scale(1); }
+      70% { opacity: 0.55; }
+      100% { opacity: 0; transform: scale(0.985); }
+    }
+
+    @media (max-width: 1140px) {
+      .dashboard { grid-template-columns: 1fr; }
+      .column + .column { border-left: 0; border-top: 1px solid var(--border); }
+      .phase-card, .center-intro { min-height: 260px; }
+      .duel-actions { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="topbar">
+      <div class="top-left">
+        <h1>Intelligence Memory Arena</h1>
+        <span id="phaseBadge" class="badge">lobby</span>
+      </div>
+      <button id="soundToggle" class="toggle-sound">Sound: ON</button>
+    </div>
+
+    <div class="dashboard">
+      <aside class="column">
+        <section class="panel">
+          <h3>Mission Clock</h3>
+          <div class="timer" id="timer">00</div>
+          <div class="timer-label" id="timerLabel">phase timer</div>
+          <p id="statusText" class="status-line">Menunggu sinkronisasi server...</p>
+        </section>
+
+        <section class="panel">
+          <h3>Agent Lobby</h3>
+          <div id="playerList" class="agent-list"></div>
+        </section>
+
+        <section class="panel">
+          <h3>Operation Log</h3>
+          <div id="logList" class="log-list"></div>
+        </section>
+      </aside>
+
+      <main class="column">
+        <section id="loginView" class="panel">
+          <h3>Agent Authentication</h3>
+          <p class="muted">Maksimal room 10 peserta aktif. Masukkan username untuk bergabung.</p>
+          <input id="usernameInput" maxlength="18" placeholder="cth: agent_nova" />
+          <button id="joinBtn" class="primary">Masuk Lobby</button>
+        </section>
+
+        <section id="lobbyView" class="panel hidden">
+          <h3>Operational Lobby</h3>
+          <p id="lobbyNote" class="muted">Host dapat memulai game saat semua agen siap.</p>
+          <button id="startBtn" class="primary hidden">Start Operation</button>
+        </section>
+
+        <section id="gameView" class="hidden">
+          <div id="introCard" class="center-intro panel">
+            <h3 style="margin: 0;">Monitoring Fase</h3>
+            <p>Data misi akan muncul otomatis sesuai alur server.</p>
+          </div>
+
+          <article id="briefingCard" class="phase-card">
+            <h3 style="color: var(--accent-cyan); margin-bottom: 10px;">Classified Briefing</h3>
+            <div id="briefingText" class="briefing-text"></div>
+          </article>
+
+          <article id="questionCard" class="phase-card">
+            <h3 class="question-title">Formal Interrogation</h3>
+            <p id="questionText"></p>
+            <div id="choices" class="choices"></div>
+          </article>
+
+          <article id="duelCard" class="phase-card">
+            <h3 class="question-title">Draw Duel Monitor</h3>
+            <p id="duelText" class="muted"></p>
+            <div class="duel-box">
+              <p class="duel-pill" id="duelTypeLabel">Duel Type: -</p>
+              <p class="muted" id="duelPlayerList" style="margin-top: 8px;"></p>
+              <div id="duelActions" class="duel-actions hidden">
+                <button class="duel-choice" data-choice="rock">Batu</button>
+                <button class="duel-choice" data-choice="paper">Kertas</button>
+                <button class="duel-choice" data-choice="scissors">Gunting</button>
+              </div>
+              <p id="duelNote" class="muted" style="margin-top: 10px;">Menunggu duel...</p>
+            </div>
+          </article>
+
+          <article id="resultCard" class="phase-card">
+            <h3 style="color: var(--accent-green); margin-bottom: 10px;">Evaluation Result</h3>
+            <div id="resultBody" class="result-body"></div>
+            <div id="finalStanding" class="final-standing hidden"></div>
+          </article>
+        </section>
+      </main>
+
+      <aside class="column">
+        <section class="panel">
+          <h3>Leaderboard</h3>
+          <div id="boardList" class="board-list"></div>
+        </section>
+
+        <section class="panel">
+          <h3>Round Intel</h3>
+          <p class="muted" id="roundInfo">Belum ada round aktif.</p>
+          <p class="muted" id="difficultyInfo" style="margin-top: 8px;">Difficulty menyesuaikan otomatis tiap round.</p>
+        </section>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    const wsProtocol = location.protocol === 'https:' ? 'wss' : 'ws'
+    const ws = new WebSocket(`${wsProtocol}://${location.host}/ws`)
+
+    const phaseBadge = document.getElementById('phaseBadge')
+    const timerEl = document.getElementById('timer')
+    const timerLabel = document.getElementById('timerLabel')
+    const statusText = document.getElementById('statusText')
+    const logList = document.getElementById('logList')
+    const roundInfo = document.getElementById('roundInfo')
+    const difficultyInfo = document.getElementById('difficultyInfo')
+
+    const playerList = document.getElementById('playerList')
+    const boardList = document.getElementById('boardList')
+    const loginView = document.getElementById('loginView')
+    const lobbyView = document.getElementById('lobbyView')
+    const gameView = document.getElementById('gameView')
+    const introCard = document.getElementById('introCard')
+    const briefingCard = document.getElementById('briefingCard')
+    const questionCard = document.getElementById('questionCard')
+    const duelCard = document.getElementById('duelCard')
+    const resultCard = document.getElementById('resultCard')
+
+    const briefingText = document.getElementById('briefingText')
+    const questionText = document.getElementById('questionText')
+    const choices = document.getElementById('choices')
+    const duelText = document.getElementById('duelText')
+    const duelTypeLabel = document.getElementById('duelTypeLabel')
+    const duelPlayerList = document.getElementById('duelPlayerList')
+    const duelActions = document.getElementById('duelActions')
+    const duelNote = document.getElementById('duelNote')
+    const resultBody = document.getElementById('resultBody')
+    const finalStanding = document.getElementById('finalStanding')
+    const usernameInput = document.getElementById('usernameInput')
+    const joinBtn = document.getElementById('joinBtn')
+    const lobbyNote = document.getElementById('lobbyNote')
+    const startBtn = document.getElementById('startBtn')
+    const soundToggle = document.getElementById('soundToggle')
+
+    let selfId = null
+    let hostId = null
+    let hasAnswered = false
+    let answerPending = false
+    let questionOpen = false
+    let duelChosen = false
+    let activeTimer = null
+    let typingTimer = null
+    let soundEnabled = true
+
+    function wavFromSamples(samples, sampleRate = 22050) {
+      const dataLength = samples.length * 2
+      const buffer = new ArrayBuffer(44 + dataLength)
+      const view = new DataView(buffer)
+      const writeStr = (offset, str) => {
+        for (let i = 0; i < str.length; i += 1) view.setUint8(offset + i, str.charCodeAt(i))
+      }
+      writeStr(0, 'RIFF')
+      view.setUint32(4, 36 + dataLength, true)
+      writeStr(8, 'WAVE')
+      writeStr(12, 'fmt ')
+      view.setUint32(16, 16, true)
+      view.setUint16(20, 1, true)
+      view.setUint16(22, 1, true)
+      view.setUint32(24, sampleRate, true)
+      view.setUint32(28, sampleRate * 2, true)
+      view.setUint16(32, 2, true)
+      view.setUint16(34, 16, true)
+      writeStr(36, 'data')
+      view.setUint32(40, dataLength, true)
+      let offset = 44
+      for (const sample of samples) {
+        const clamped = Math.max(-1, Math.min(1, sample))
+        view.setInt16(offset, clamped < 0 ? clamped * 0x8000 : clamped * 0x7fff, true)
+        offset += 2
+      }
+      const bytes = new Uint8Array(buffer)
+      let binary = ''
+      for (let i = 0; i < bytes.length; i += 1) binary += String.fromCharCode(bytes[i])
+      return `data:audio/wav;base64,${btoa(binary)}`
+    }
+
+    function toneDataUri(freq, durationSec, volume = 0.18) {
+      const sr = 22050
+      const total = Math.floor(sr * durationSec)
+      const samples = []
+      for (let i = 0; i < total; i += 1) {
+        const t = i / sr
+        const env = Math.exp(-4.5 * t)
+        samples.push(Math.sin(2 * Math.PI * freq * t) * env * volume)
+      }
+      return wavFromSamples(samples, sr)
+    }
+
+    function whooshDataUri(durationSec = 0.35, volume = 0.16) {
+      const sr = 22050
+      const total = Math.floor(sr * durationSec)
+      const samples = []
+      let last = 0
+      for (let i = 0; i < total; i += 1) {
+        const t = i / sr
+        const noise = (Math.random() * 2 - 1) * (1 - t / durationSec)
+        last = (last * 0.78) + (noise * 0.22)
+        samples.push(last * volume)
+      }
+      return wavFromSamples(samples, sr)
+    }
+
+    const sounds = {
+      briefing: new Audio(toneDataUri(760, 0.14, 0.16)),
+      typing: new Audio(toneDataUri(980, 0.04, 0.06)),
+      burn: new Audio(whooshDataUri(0.42, 0.14)),
+      correct: new Audio(toneDataUri(880, 0.15, 0.18)),
+      wrong: new Audio(toneDataUri(240, 0.18, 0.14)),
+      elimination: new Audio(toneDataUri(140, 0.35, 0.16)),
+    }
+
+    Object.values(sounds).forEach((audio) => {
+      audio.preload = 'auto'
+      audio.volume = 0.32
+      audio.load()
+    })
+
+    function playSound(name) {
+      if (!soundEnabled) return
+      const base = sounds[name]
+      if (!base) return
+      const node = base.cloneNode()
+      node.volume = base.volume
+      node.play().catch(() => {})
+    }
+
+    function pushLog(message) {
+      const item = document.createElement('div')
+      item.className = 'log-item'
+      item.textContent = `[${new Date().toLocaleTimeString('id-ID')}] ${message}`
+      logList.prepend(item)
+      while (logList.children.length > 50) logList.removeChild(logList.lastChild)
+    }
+
+    function send(event, payload = {}) {
+      if (ws.readyState !== WebSocket.OPEN) return
+      ws.send(JSON.stringify({ event, ...payload }))
+    }
+
+    function setPhase(text) {
+      phaseBadge.textContent = text.toUpperCase()
+    }
+
+    function setCenter(card) {
+      ;[briefingCard, questionCard, duelCard, resultCard].forEach((el) => el.classList.remove('active'))
+      if (card === 'intro') {
+        introCard.classList.remove('hidden')
+        return
+      }
+      introCard.classList.add('hidden')
+      if (card === 'briefing') briefingCard.classList.add('active')
+      if (card === 'question') questionCard.classList.add('active')
+      if (card === 'duel') duelCard.classList.add('active')
+      if (card === 'result') resultCard.classList.add('active')
+    }
+
+    function startCountdown(seconds, label) {
+      clearInterval(activeTimer)
+      timerLabel.textContent = label || 'phase timer'
+      let left = seconds
+      timerEl.textContent = String(left).padStart(2, '0')
+      activeTimer = setInterval(() => {
+        left -= 1
+        timerEl.textContent = String(Math.max(0, left)).padStart(2, '0')
+        if (left <= 0) clearInterval(activeTimer)
+      }, 1000)
+    }
+
+    function renderPlayers(players) {
+      playerList.innerHTML = ''
+      players.forEach((p) => {
+        const el = document.createElement('div')
+        el.className = 'agent-item'
+        const role = p.id === hostId ? 'HOST' : (p.active ? 'ACTIVE' : 'WAIT')
+        el.innerHTML = `<span>${p.username}</span><span class="muted">${role}${p.connected ? '' : ' / OFFLINE'}</span>`
+        playerList.appendChild(el)
+      })
+    }
+
+    function renderBoard(rows) {
+      boardList.innerHTML = ''
+      rows.forEach((row) => {
+        const el = document.createElement('div')
+        el.className = 'board-item'
+        el.innerHTML = `<span>#${row.rank} ${row.username}<br><span class="muted">combo ${row.comboStreak}</span></span><span class="score">${row.score}</span>`
+        boardList.appendChild(el)
+      })
+    }
+
+    function showLobby() {
+      loginView.classList.add('hidden')
+      lobbyView.classList.remove('hidden')
+      gameView.classList.add('hidden')
+      setCenter('intro')
+      setPhase('lobby')
+    }
+
+    function showGame() {
+      lobbyView.classList.add('hidden')
+      gameView.classList.remove('hidden')
+    }
+
+    function typewriterBriefing(text, durationSec) {
+      clearInterval(typingTimer)
+      briefingText.textContent = ''
+      briefingText.classList.remove('burn')
+      const chars = Array.from(text)
+      const totalChars = chars.length
+      const intervalMs = Math.max(12, Math.floor((durationSec * 1000 * 0.75) / Math.max(totalChars, 1)))
+      let idx = 0
+      typingTimer = setInterval(() => {
+        idx += 1
+        briefingText.textContent = chars.slice(0, idx).join('')
+        if (idx % 18 === 0) playSound('typing')
+        if (idx >= totalChars) clearInterval(typingTimer)
+      }, intervalMs)
+    }
+
+    function disableChoices() {
+      document.querySelectorAll('.choice-btn').forEach((btn) => { btn.disabled = true })
+    }
+
+    function enableChoices() {
+      document.querySelectorAll('.choice-btn').forEach((btn) => { btn.disabled = false })
+    }
+
+    joinBtn.addEventListener('click', () => {
+      const username = usernameInput.value.trim()
+      if (!username) return
+      send('JOIN', { username })
+    })
+
+    usernameInput.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') joinBtn.click()
+    })
+
+    startBtn.addEventListener('click', () => {
+      send('START_GAME')
+    })
+
+    soundToggle.addEventListener('click', () => {
+      soundEnabled = !soundEnabled
+      soundToggle.textContent = `Sound: ${soundEnabled ? 'ON' : 'OFF'}`
+      pushLog(soundEnabled ? 'Sistem audio diaktifkan.' : 'Sistem audio dimatikan.')
+    })
+
+    for (const btn of document.querySelectorAll('.duel-choice')) {
+      btn.addEventListener('click', () => {
+        if (duelChosen) return
+        duelChosen = true
+        const choice = btn.dataset.choice
+        send('DUEL_CHOICE', { choice })
+        duelNote.textContent = 'Pilihan duel dikirim. Menunggu lawan.'
+        document.querySelectorAll('.duel-choice').forEach((x) => { x.disabled = true })
+      })
+    }
+
+    ws.addEventListener('message', (ev) => {
+      const data = JSON.parse(ev.data)
+      if (data.players) renderPlayers(data.players)
+      if (data.leaderboard) renderBoard(data.leaderboard)
+      if (data.hostId) hostId = data.hostId
+      startBtn.classList.toggle('hidden', selfId !== hostId)
+
+      if (data.event === 'JOIN') {
+        if (data.error) {
+          lobbyNote.textContent = data.error
+          pushLog(`JOIN ditolak: ${data.error}`)
+          return
+        }
+        if (data.self) {
+          selfId = data.self.id
+          showLobby()
+          lobbyNote.textContent = data.message || 'Akses lobby berhasil.'
+          statusText.textContent = 'Terhubung ke server. Menunggu instruksi host.'
+          pushLog(`Agen ${data.self.username} terautentikasi.`)
+        }
+        return
+      }
+
+      if (data.event === 'START_GAME') {
+        if (data.error) {
+          lobbyNote.textContent = data.error
+          pushLog(`Gagal start: ${data.error}`)
+          return
+        }
+        showGame()
+        setCenter('intro')
+        setPhase('starting')
+        statusText.textContent = data.message || 'Operasi dimulai.'
+        timerEl.textContent = '00'
+        finalStanding.classList.add('hidden')
+        roundInfo.textContent = `Checkpoint eliminasi: ${(data.checkpointTargets || []).join(' -> ')}`
+        difficultyInfo.textContent = `Total soal match: ${data.totalQuestions}.`
+        pushLog(`Operasi dimulai oleh ${data.startedBy}.`)
+        return
+      }
+
+      if (data.event === 'BRIEFING') {
+        showGame()
+        setCenter('briefing')
+        setPhase('briefing')
+        finalStanding.classList.add('hidden')
+        roundInfo.textContent = `Round ${data.round} - Scenario ${data.scenarioCode} - ${data.roundQuestionTotal} soal`
+        difficultyInfo.textContent = `Briefing ${data.durationSec}s, jawab ${data.answerDurationSec}s, progress ${data.answeredSoFar}/${data.totalQuestions}.`
+        statusText.textContent = `Round ${data.round}: briefing aktif.`
+        typewriterBriefing(data.briefing, data.durationSec)
+        startCountdown(data.durationSec, 'briefing countdown')
+        playSound('briefing')
+        hasAnswered = false
+        answerPending = false
+        questionOpen = false
+        duelChosen = false
+        pushLog(`BRIEFING round ${data.round} dimulai.`)
+        return
+      }
+
+      if (data.event === 'BURN') {
+        setPhase('burn')
+        statusText.textContent = data.message || 'Fase burn aktif.'
+        briefingText.classList.add('burn')
+        startCountdown(data.durationSec, 'burn countdown')
+        playSound('burn')
+        pushLog('Dokumen briefing diburn oleh server.')
+        return
+      }
+
+      if (data.event === 'QUESTION') {
+        setCenter('question')
+        setPhase('question')
+        hasAnswered = false
+        answerPending = false
+        questionOpen = true
+        questionText.textContent = data.question.text
+        choices.innerHTML = ''
+        roundInfo.textContent = `Round ${data.round} - ${data.scenarioCode} - Soal ${data.questionNumber}/${data.totalQuestions}`
+        statusText.textContent = `Interogasi ${data.questionNumber}/${data.totalQuestions}: pilih jawaban paling presisi.`
+
+        data.question.options.forEach((opt, idx) => {
+          const btn = document.createElement('button')
+          btn.className = 'choice-btn'
+          btn.textContent = `${String.fromCharCode(65 + idx)}. ${opt}`
+          btn.addEventListener('click', () => {
+            if (hasAnswered || answerPending || !questionOpen) return
+            answerPending = true
+            btn.classList.add('selected')
+            disableChoices()
+            statusText.textContent = 'Mengirim jawaban ke server...'
+            send('ANSWER', { choiceIndex: idx })
+            pushLog(`Jawaban dikirim untuk soal ${data.questionNumber}.`)
+          })
+          choices.appendChild(btn)
+        })
+
+        startCountdown(data.durationSec, 'answer countdown')
+        pushLog(`QUESTION ${data.questionNumber}/${data.totalQuestions} aktif.`)
+        return
+      }
+
+      if (data.event === 'ANSWER') {
+        if (data.error) {
+          answerPending = false
+          if (questionOpen && !hasAnswered) enableChoices()
+          statusText.textContent = data.error
+          pushLog(`ERROR jawaban: ${data.error}`)
+          return
+        }
+        if (data.accepted && data.playerId === selfId) {
+          hasAnswered = true
+          answerPending = false
+          disableChoices()
+          statusText.textContent = 'Jawaban terkunci. Menunggu hasil evaluasi.'
+          pushLog('Server mengonfirmasi jawaban Anda.')
+          return
+        }
+        if (data.playerId && data.playerId !== selfId) pushLog(`${data.username} sudah mengunci jawaban.`)
+        return
+      }
+
+      if (data.event === 'RESULT') {
+        setCenter('result')
+        setPhase('result')
+        questionOpen = false
+        answerPending = false
+        hasAnswered = false
+        finalStanding.classList.add('hidden')
+        const mine = data.answers ? data.answers.find((x) => x.playerId === selfId) : null
+
+        const mineLine = !mine || mine.unanswered
+          ? '<span class="result-note">Anda tidak menjawab pada fase ini.</span>'
+          : mine.isCorrect
+            ? `<span class="result-good">Benar (+${mine.gained})</span> | speed +${mine.speedBonus}, combo +${mine.comboBonus}, streak ${mine.comboStreak}`
+            : `<span class="result-bad">Salah (+${mine.gained})</span> | streak direset`
+
+        const fastestLine = data.fastest
+          ? `Respon tercepat benar: <span class="result-good">${data.fastest.username}</span> (${(data.fastest.responseMs / 1000).toFixed(2)}s)`
+          : '<span class="result-note">Tidak ada jawaban benar pada pertanyaan ini.</span>'
+
+        resultBody.innerHTML = `${mineLine}<br>${fastestLine}`
+        statusText.textContent = `Hasil soal ${data.questionNumber}/${data.totalQuestions} tersinkron realtime.`
+        timerEl.textContent = '00'
+        if (mine && mine.isCorrect) playSound('correct')
+        else playSound('wrong')
+        pushLog(`RESULT diterima untuk soal ${data.questionNumber}/${data.totalQuestions}.`)
+        return
+      }
+
+      if (data.event === 'DUEL_START') {
+        setCenter('duel')
+        setPhase('duel')
+        questionOpen = false
+        answerPending = false
+        hasAnswered = false
+        duelChosen = false
+        const tiePlayers = data.tiePlayers || []
+        const inDuel = tiePlayers.some((p) => p.id === selfId)
+        duelTypeLabel.textContent = `Duel Type: ${data.duelType === 'rps' ? 'Batu-Kertas-Gunting' : 'Hompimpa'}`
+        duelPlayerList.textContent = `Peserta draw: ${tiePlayers.map((p) => p.username).join(', ')}`
+        duelText.textContent = data.monitorMessage
+        duelActions.classList.toggle('hidden', !(inDuel && data.duelType === 'rps'))
+        document.querySelectorAll('.duel-choice').forEach((x) => { x.disabled = false })
+        duelNote.textContent = inDuel
+          ? (data.duelType === 'rps' ? 'Anda peserta duel. Pilih dalam 5 detik.' : 'Anda peserta hompimpa. Menunggu hasil sistem.')
+          : 'Anda dalam mode monitor duel. Mohon menunggu.'
+        startCountdown(data.durationSec || 5, 'duel countdown')
+        statusText.textContent = `Fase duel draw aktif. Target tersisa ${data.targetRemaining} peserta.`
+        pushLog(`DUEL_START: ${data.monitorMessage}`)
+        return
+      }
+
+      if (data.event === 'DUEL_CHOICE') {
+        if (data.error) {
+          duelNote.textContent = data.error
+          pushLog(`ERROR duel: ${data.error}`)
+          return
+        }
+        if (data.accepted) {
+          duelNote.textContent = 'Pilihan duel terkunci.'
+          return
+        }
+        if (data.playerId && data.playerId !== selfId) {
+          pushLog(`${data.username} telah mengunci pilihan duel.`)
+        }
+        return
+      }
+
+      if (data.event === 'DUEL_RESULT') {
+        setCenter('duel')
+        setPhase('duel_result')
+        const names = (data.eliminatedList || []).map((x) => x.username).join(', ') || '-'
+        duelText.textContent = data.message || 'Duel selesai.'
+        duelNote.textContent = `Tereliminasi dari duel: ${names}`
+        statusText.textContent = `Duel selesai. Menunggu sinkron eliminasi checkpoint.`
+        pushLog(`DUEL_RESULT: ${duelNote.textContent}`)
+        return
+      }
+
+      if (data.event === 'ELIMINATION') {
+        setPhase('elimination')
+        const names = (data.eliminatedList || []).map((x) => x.username).join(', ')
+        statusText.textContent = data.message || 'Fase eliminasi checkpoint.'
+        if (names) pushLog(`Checkpoint eliminasi: ${names}`)
+        playSound('elimination')
+        return
+      }
+
+      if (data.event === 'FINAL_STANDINGS') {
+        setCenter('result')
+        setPhase('finish')
+        questionOpen = false
+        answerPending = false
+        hasAnswered = false
+        const myNotice = data.notices && selfId ? data.notices[selfId] : ''
+        resultBody.innerHTML = `Operasi selesai. Juara: <span class="result-good">${data.winner ? data.winner.username : '-'}</span><br><br><span class="result-note">${myNotice || '-'}</span>`
+        roundInfo.textContent = `Match selesai dengan ${data.totalQuestions} soal.`
+        difficultyInfo.textContent = `Kembali ke lobby otomatis dalam ${data.returnToLobbyInSec || 8} detik.`
+        finalStanding.innerHTML = ''
+        finalStanding.classList.remove('hidden')
+        for (const row of data.leaderboard || []) {
+          const line = document.createElement('div')
+          line.className = 'final-row'
+          line.innerHTML = `<span>#${row.rank} ${row.username} (best combo ${row.bestCombo})</span><span>${row.score}</span>`
+          finalStanding.appendChild(line)
+        }
+        playSound('elimination')
+        pushLog(data.message || 'Final standings diterima.')
+        return
+      }
+
+      if (data.event === 'RETURN_TO_LOBBY') {
+        setCenter('intro')
+        showLobby()
+        finalStanding.classList.add('hidden')
+        statusText.textContent = data.message || 'Kembali ke lobby.'
+        lobbyNote.textContent = 'Match selesai. Host dapat memulai operasi baru dengan akun yang sama.'
+        roundInfo.textContent = 'Siap untuk operasi berikutnya.'
+        difficultyInfo.textContent = 'Semua agen terhubung kembali aktif di lobby.'
+        timerEl.textContent = '00'
+        pushLog('Server mengembalikan seluruh agen ke lobby.')
+        return
+      }
+    })
+
+    ws.addEventListener('open', () => {
+      lobbyNote.textContent = 'Koneksi aman. Silakan autentikasi agen.'
+      statusText.textContent = 'Koneksi WebSocket aktif.'
+      pushLog('Koneksi websocket tersambung.')
+    })
+
+    ws.addEventListener('close', () => {
+      statusText.textContent = 'Koneksi ke server terputus.'
+      clearInterval(activeTimer)
+      clearInterval(typingTimer)
+      pushLog('Koneksi websocket terputus.')
+    })
+
+    setCenter('intro')
+  </script>
+</body>
+</html>
